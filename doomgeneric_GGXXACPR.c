@@ -29,7 +29,6 @@ static BaseMod_HookId _doomTickHookId;
 static BaseMod_HookId _doomRenderHookId;
 static BaseMod_HookId _doomInputHookId;
 
-bool created = false;
 BYTE *base;
 unsigned int LFF;
 int *spritesAddr;
@@ -39,8 +38,6 @@ unsigned char *frameBuffer[2];
 unsigned int frameCnt = 0;
 bool singlelog = true;
 int periodDebug = 0;
-bool rendered = false;
-
 
 static unsigned char convertToDoomKey(unsigned char key)
 {
@@ -322,27 +319,6 @@ void __stdcall render(void *userData, const BaseMod_HookContext* ctx, const Base
     _baseModApi->NativeFunctions->DrawSprite(argp,0);
 }
 
-void __stdcall ticking(void *userData, const BaseMod_HookContext* ctx, const BaseMod_GameUpdateInfo* info) {
-    UserHookContext* userCtx = (UserHookContext*)userData;
-    const BaseMod_Api* api = userCtx->baseModApi;
-
-    int isInGame = api->GameData->IsInGame();
-    
-    if (isInGame == 0) {
-        return;    
-    }
-    
-    if (created == false) {
-        int argc = 1;
-        char *argv[argc]; 
-        argv[0] = "GGXXACPR_Win.exe";
-        doomgeneric_Create(argc,argv);
-        created = true;
-    }
-    
-    doomgeneric_Tick();
-}
-
 DWORD WINAPI doomLoop(LPVOID arg) {
     int argc = 1;
     char *argv[argc]; 
@@ -373,7 +349,6 @@ GEARLOADER_EXPORT void GEARLOADER_CALL Init(GearLoaderContext* ctx, GearLoaderAp
 
     CreateThread(NULL,0,doomLoop,NULL,0,NULL);
 
-    //_doomTickHookId = _baseModApi->Hooks->BeforeGameUpdate(ticking,&_userCtx);
     _doomRenderHookId = _baseModApi->Hooks->AfterGameUpdate(render,&_userCtx);
     _doomInputHookId = _baseModApi->Hooks->AfterPeekMessage(inputhook,&_userCtx);
 }
